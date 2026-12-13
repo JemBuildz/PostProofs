@@ -4,6 +4,10 @@
   command = "npm run build"
   publish = "dist"
 
+[build.environment]
+  # Public Firebase Web SDK client apiKey (intentionally public; security enforced via Auth & Firestore Rules)
+  SECRETS_SCAN_SMART_DETECTION_OMIT_VALUES = "AIzaSyCvU9u5umKtlFfrZZ-6KLPK8Te9dkktsa4"
+
 [functions]
   node_bundler = "esbuild"
   included_files = ["firebase-applet-config.json"]
