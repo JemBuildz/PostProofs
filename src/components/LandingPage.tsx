@@ -676,7 +676,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             </div>
 
             <p className="mx-auto mt-8 max-w-xl text-center text-xs leading-relaxed text-[#72758D]">
-              Subscriptions are processed via Stripe Checkout in test mode and enforced server-side.
+              Subscriptions are processed securely via Stripe Checkout and enforced server-side.
             </p>
           </div>
         </section>

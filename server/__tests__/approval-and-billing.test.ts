@@ -14,7 +14,7 @@ import {
 } from '../externalImage.ts';
 import type { VerifiedFirebaseUser } from '../firebaseAdmin.ts';
 import { InMemoryPostProofStore } from '../store.ts';
-import { assertTestModeKey } from '../stripe.ts';
+import { validateStripeSecretKey } from '../stripe.ts';
 
 const WEBHOOK_SECRET = 'whsec_test_postproof_firebase_secret_12345';
 const SOLO_PRICE_ID = 'price_test_solo_12';
@@ -221,10 +221,14 @@ describe('PostProof Firebase-Unified Billing, Quotas, Review Links & Image Isola
     await closeServer();
   });
 
-  it('rejects live Stripe secret keys immediately', () => {
-    assert.throws(() => assertTestModeKey('sk_live_1234567890'), /Live Stripe keys are blocked/);
-    assert.throws(() => assertTestModeKey('rk_live_1234567890'), /Live Stripe keys are blocked/);
-    assert.doesNotThrow(() => assertTestModeKey('sk_test_1234567890'));
+  it('validates live and test Stripe secret keys and rejects malformed keys', () => {
+    assert.equal(validateStripeSecretKey('sk_live_1234567890'), 'live');
+    assert.equal(validateStripeSecretKey('rk_live_1234567890'), 'live');
+    assert.equal(validateStripeSecretKey('sk_test_1234567890'), 'test');
+    assert.equal(validateStripeSecretKey('rk_test_1234567890'), 'test');
+    assert.equal(validateStripeSecretKey(''), 'unconfigured');
+    assert.throws(() => validateStripeSecretKey('pk_live_1234567890'), /Invalid STRIPE_SECRET_KEY format/);
+    assert.throws(() => validateStripeSecretKey('not-a-stripe-key'), /Invalid STRIPE_SECRET_KEY format/);
   });
 
   it('rejects missing, invalid, and unverified Firebase ID tokens across billing and creator routes', async () => {

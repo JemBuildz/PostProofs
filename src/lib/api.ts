@@ -81,7 +81,7 @@ export interface BillingStatusResponse {
     studio: boolean;
   };
   webhookConfigured: boolean;
-  mode: 'test';
+  mode: 'live' | 'test' | 'unconfigured';
 }
 
 export class ApiError extends Error {

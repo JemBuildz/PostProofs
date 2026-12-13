@@ -2,19 +2,20 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   getInitialStripeReturnNotice,
-  isValidTestCheckoutSessionId,
+  isValidCheckoutSessionId,
   parseStripeReturnParams,
   resolveStripeReturnNotice,
 } from '../billingReturn.ts';
 
 describe('Stripe Checkout return message handling', () => {
-  it('validates test-mode Checkout Session IDs and rejects missing/live/placeholder IDs', () => {
-    assert.equal(isValidTestCheckoutSessionId('cs_test_a1B2c3D4'), true);
-    assert.equal(isValidTestCheckoutSessionId(''), false);
-    assert.equal(isValidTestCheckoutSessionId(null), false);
-    assert.equal(isValidTestCheckoutSessionId(undefined), false);
-    assert.equal(isValidTestCheckoutSessionId('{CHECKOUT_SESSION_ID}'), false);
-    assert.equal(isValidTestCheckoutSessionId('cs_live_123456'), false);
+  it('validates live and test Checkout Session IDs and rejects missing/placeholder/malformed IDs', () => {
+    assert.equal(isValidCheckoutSessionId('cs_live_123456'), true);
+    assert.equal(isValidCheckoutSessionId('cs_test_a1B2c3D4'), true);
+    assert.equal(isValidCheckoutSessionId(''), false);
+    assert.equal(isValidCheckoutSessionId(null), false);
+    assert.equal(isValidCheckoutSessionId(undefined), false);
+    assert.equal(isValidCheckoutSessionId('{CHECKOUT_SESSION_ID}'), false);
+    assert.equal(isValidCheckoutSessionId('cs_other_123456'), false);
   });
 
   it('shows neutral pending wording for ?billing=success with valid session_id and never claims payment completed', () => {

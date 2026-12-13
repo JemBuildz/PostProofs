@@ -19,23 +19,24 @@ export function loadStripeConfig(env: NodeJS.ProcessEnv = process.env): StripeCo
   };
 }
 
-export function assertTestModeKey(secretKey: string): void {
-  if (!secretKey) return;
+export type StripeMode = 'live' | 'test' | 'unconfigured';
+
+export function validateStripeSecretKey(secretKey: string): StripeMode {
+  if (!secretKey) return 'unconfigured';
   if (secretKey.startsWith('sk_live_') || secretKey.startsWith('rk_live_')) {
-    throw new Error(
-      'Live Stripe keys are blocked in this build. Provide a Stripe TEST mode secret key (sk_test_...).'
-    );
+    return 'live';
   }
-  if (!secretKey.startsWith('sk_test_') && !secretKey.startsWith('rk_test_')) {
-    throw new Error(
-      'Invalid STRIPE_SECRET_KEY format. Expected a Stripe test secret key starting with sk_test_.'
-    );
+  if (secretKey.startsWith('sk_test_') || secretKey.startsWith('rk_test_')) {
+    return 'test';
   }
+  throw new Error(
+    'Invalid STRIPE_SECRET_KEY format. Expected a Stripe secret or restricted key (sk_live_..., sk_test_..., rk_live_..., or rk_test_...).'
+  );
 }
 
 export function createStripeClient(config: StripeConfig): Stripe | null {
   if (!config.secretKey) return null;
-  assertTestModeKey(config.secretKey);
+  validateStripeSecretKey(config.secretKey);
   return new Stripe(config.secretKey);
 }
 

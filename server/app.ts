@@ -23,12 +23,12 @@ import type {
   SocialChannel,
 } from './store.ts';
 import {
-  assertTestModeKey,
   createStripeClient,
   loadStripeConfig,
   processStripeWebhookEvent,
+  validateStripeSecretKey,
 } from './stripe.ts';
-import type { StripeConfig } from './stripe.ts';
+import type { StripeConfig, StripeMode } from './stripe.ts';
 import {
   detectImageFormat,
   ExternalImageError,
@@ -145,9 +145,9 @@ export function createApp(options: CreateAppOptions = {}): {
   const deleteAuthUser = options.deleteAuthUser ?? deleteFirebaseAuthUser;
   const fetchExternalImage = options.fetchExternalImage ?? fetchSafeExternalImage;
   const stripeConfig = options.stripeConfig ?? loadStripeConfig(process.env);
-  if (stripeConfig.secretKey) {
-    assertTestModeKey(stripeConfig.secretKey);
-  }
+  const stripeMode: StripeMode = stripeConfig.secretKey
+    ? validateStripeSecretKey(stripeConfig.secretKey)
+    : 'unconfigured';
   const stripe =
     options.stripeClient !== undefined
       ? options.stripeClient
@@ -284,7 +284,7 @@ export function createApp(options: CreateAppOptions = {}): {
     next();
   }
 
-  // ==================== BILLING ROUTES (CANONICAL FIREBASE UID + STRIPE TEST MODE) ====================
+  // ==================== BILLING ROUTES (CANONICAL FIREBASE UID + STRIPE) ====================
 
   app.get(
     '/api/billing/status',
@@ -312,7 +312,7 @@ export function createApp(options: CreateAppOptions = {}): {
             studio: Boolean(stripeConfig.priceIdStudio),
           },
           webhookConfigured: Boolean(stripeConfig.webhookSecret),
-          mode: 'test',
+          mode: stripeMode,
         });
       } catch (err) {
         handleRouteError(res, err, 'Unable to load billing status.');
@@ -336,7 +336,7 @@ export function createApp(options: CreateAppOptions = {}): {
       if (!stripe) {
         res.status(503).json({
           error:
-            'Stripe test mode is not configured yet. Add STRIPE_SECRET_KEY (sk_test_...) and test Price IDs to your environment variables.',
+            'Stripe billing is not configured yet. Add STRIPE_SECRET_KEY and Price IDs to your environment variables.',
           code: 'STRIPE_NOT_CONFIGURED',
         });
         return;
@@ -399,7 +399,7 @@ export function createApp(options: CreateAppOptions = {}): {
       const user = req.firebaseUser!;
       if (!stripe) {
         res.status(503).json({
-          error: 'Stripe test mode is not configured on the server.',
+          error: 'Stripe billing is not configured on the server.',
           code: 'STRIPE_NOT_CONFIGURED',
         });
         return;
@@ -427,7 +427,7 @@ export function createApp(options: CreateAppOptions = {}): {
     }
   );
 
-  // Read-only Checkout Session check: inspects a test-mode cs_test_* session owned by the
+  // Read-only Checkout Session check: inspects a Checkout Session owned by the
   // signed-in Firebase user without ever modifying subscription entitlements (webhooks remain
   // the sole source of truth for plan activation).
   app.get(
@@ -438,10 +438,17 @@ export function createApp(options: CreateAppOptions = {}): {
       const rawSessionId =
         typeof req.query.session_id === 'string' ? req.query.session_id.trim() : '';
 
-      if (!rawSessionId || !/^cs_test_[A-Za-z0-9_]+$/.test(rawSessionId)) {
+      const sessionPattern =
+        stripeMode === 'live'
+          ? /^cs_live_[A-Za-z0-9_]+$/
+          : stripeMode === 'test'
+            ? /^cs_test_[A-Za-z0-9_]+$/
+            : /^cs_(live|test)_[A-Za-z0-9_]+$/;
+
+      if (!rawSessionId || !sessionPattern.test(rawSessionId)) {
         res.status(400).json({
           verified: false,
-          error: 'Missing or invalid test-mode Checkout Session ID.',
+          error: 'Missing or invalid Stripe Checkout Session ID.',
           code: 'INVALID_SESSION_ID',
         });
         return;
@@ -450,7 +457,7 @@ export function createApp(options: CreateAppOptions = {}): {
       if (!stripe) {
         res.status(503).json({
           verified: false,
-          error: 'Stripe test mode is not configured on the server.',
+          error: 'Stripe billing is not configured on the server.',
           code: 'STRIPE_NOT_CONFIGURED',
         });
         return;

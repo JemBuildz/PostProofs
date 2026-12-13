@@ -1415,13 +1415,15 @@ export const CreatorWorkspace: React.FC<CreatorWorkspaceProps> = ({
             onRotateLink={handleRotateLinkById}
           />
         ) : activeTab === 'billing' ? (
-          /* ==================== BILLING VIEW (STRIPE TEST MODE + FIREBASE UID) ==================== */
+          /* ==================== BILLING VIEW (STRIPE + FIREBASE UID) ==================== */
           <section className="mx-auto max-w-4xl space-y-6">
             <div className="rounded-2xl border border-[#E2E4F0] bg-white p-6 sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <p className="text-xs font-semibold text-[#5B42DC]">
-                    Subscription & plan quotas · Stripe test mode
+                    {billingStatus?.mode === 'test'
+                      ? 'Subscription & plan quotas · Stripe test mode'
+                      : 'Subscription & plan quotas · Powered by Stripe'}
                   </p>
                   <h1 className="mt-1 text-2xl font-bold tracking-[-0.03em] text-[#1C1D33]">
                     {billingStatus ? formatPlanLabel(billingStatus.subscriptionPlan) : 'Loading plan…'}
@@ -1537,7 +1539,9 @@ export const CreatorWorkspace: React.FC<CreatorWorkspaceProps> = ({
                     <span className="font-mono text-3xl font-bold tracking-tight text-[#1C1D33]">
                       $12
                     </span>
-                    <span className="text-sm text-[#6B6E87]">/month (test mode)</span>
+                    <span className="text-sm text-[#6B6E87]">
+                      {billingStatus?.mode === 'test' ? '/month (test mode)' : '/month'}
+                    </span>
                   </div>
                   <p className="mt-2 text-sm text-[#5B5E77]">
                     For solo social media managers running recurring client approvals.
@@ -1588,7 +1592,9 @@ export const CreatorWorkspace: React.FC<CreatorWorkspaceProps> = ({
                     <span className="font-mono text-3xl font-bold tracking-tight text-[#1C1D33]">
                       $29
                     </span>
-                    <span className="text-sm text-[#6B6E87]">/month (test mode)</span>
+                    <span className="text-sm text-[#6B6E87]">
+                      {billingStatus?.mode === 'test' ? '/month (test mode)' : '/month'}
+                    </span>
                   </div>
                   <p className="mt-2 text-sm text-[#5B5E77]">
                     For boutique studios managing multiple brand calendars at once.
@@ -1622,14 +1628,15 @@ export const CreatorWorkspace: React.FC<CreatorWorkspaceProps> = ({
 
             {billingStatus && (!billingStatus.stripeConfigured || !billingStatus.webhookConfigured) && (
               <div className="rounded-2xl border border-[#E5E6F0] bg-white p-5 text-xs leading-relaxed text-[#5B5E77]">
-                <p className="font-semibold text-[#1C1D33]">Stripe test mode setup required</p>
+                <p className="font-semibold text-[#1C1D33]">Stripe billing setup required</p>
                 <p className="mt-1">
-                  Configure <code className="font-mono">STRIPE_SECRET_KEY</code> (test key{' '}
-                  <code className="font-mono">sk_test_…</code>),{' '}
+                  Configure <code className="font-mono">STRIPE_SECRET_KEY</code> (
+                  <code className="font-mono">sk_live_…</code> for production or{' '}
+                  <code className="font-mono">sk_test_…</code> for sandbox),{' '}
                   <code className="font-mono">STRIPE_WEBHOOK_SECRET</code>,{' '}
                   <code className="font-mono">STRIPE_PRICE_ID_SOLO</code>, and{' '}
                   <code className="font-mono">STRIPE_PRICE_ID_STUDIO</code> in your environment
-                  variables to test hosted Checkout and signed webhook syncing.
+                  variables to enable hosted Checkout and signed webhook syncing.
                 </p>
               </div>
             )}

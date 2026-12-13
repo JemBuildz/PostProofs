@@ -23,13 +23,13 @@ export interface VerifiedBillingSnapshot {
 
 /**
  * Validates that a Stripe Checkout return session_id is present, expanded,
- * and matches Stripe test-mode Checkout Session IDs (`cs_test_...`).
+ * and matches Stripe Checkout Session IDs (`cs_live_...` or `cs_test_...`).
  */
-export function isValidTestCheckoutSessionId(sessionId: string | null | undefined): boolean {
+export function isValidCheckoutSessionId(sessionId: string | null | undefined): boolean {
   if (!sessionId) return false;
   const trimmed = sessionId.trim();
   if (!trimmed || trimmed === '{CHECKOUT_SESSION_ID}') return false;
-  return /^cs_test_[A-Za-z0-9_]+$/.test(trimmed);
+  return /^cs_(live|test)_[A-Za-z0-9_]+$/.test(trimmed);
 }
 
 /**
@@ -47,7 +47,7 @@ export function parseStripeReturnParams(search: string): ParsedStripeReturn {
     billing: rawBilling === 'success' || rawBilling === 'canceled' ? rawBilling : null,
     tab: rawTab === 'billing' ? 'billing' : null,
     sessionId: rawSessionId,
-    hasValidSessionId: isValidTestCheckoutSessionId(rawSessionId),
+    hasValidSessionId: isValidCheckoutSessionId(rawSessionId),
   };
 }
 
